@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import TermsConsent from "@/components/TermsConsent";
 import { useSession, getMySubscriptions, usableStage2ForRami, openSubscriberStage2, rememberNext, type MySubscription } from "@/lib/subscriptions";
 import { supabase, supabaseConfigured, CaseRow, STAGE2_PRICE_NIS, getCase, startCheckout } from "@/lib/supabase";
 
@@ -11,6 +12,7 @@ function UpgradeContent() {
   const { session } = useSession();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
   const [subscribing, setSubscribing] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const caseId = params.get("case");
   const paymentFailed = params.get("payment") === "failed";
   const [caseRow, setCaseRow] = useState<CaseRow | null>(null);
@@ -49,6 +51,7 @@ function UpgradeContent() {
   }
 
   async function handlePay() {
+    if (!agreed) return;
     if (!supabaseConfigured) {
       setError("המערכת עדיין לא מחוברת. נסו שוב מאוחר יותר.");
       return;
@@ -118,10 +121,11 @@ function UpgradeContent() {
           כדי להפיק עיקרי דברים על חשבון המנוי, בלי לשלם בכל פעם.
         </p>
       ) : null}
+      <TermsConsent checked={agreed} onChange={setAgreed} />
       <div className="flex flex-col sm:flex-row gap-3">
         <button
           onClick={handlePay}
-          disabled={submitting}
+          disabled={submitting || !agreed}
           className="flex-1 bg-[#1a4d5c] text-white font-bold py-3 rounded-lg hover:bg-[#123640] disabled:opacity-50 cursor-pointer disabled:cursor-default"
         >
           {submitting ? "מעביר לתשלום..." : `המשך לתשלום · ${STAGE2_PRICE_NIS.toLocaleString("he-IL")} ₪`}
